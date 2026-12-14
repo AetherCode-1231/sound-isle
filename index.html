@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>声屿 Sound Isle · 音乐网站</title>
-<meta name="description" content="声屿 Sound Isle：纯 HTML / CSS / JavaScript 手写的音乐网站，用 Web Audio API 实时合成声音。">
+<meta name="description" content="声屿 Sound Isle：代码由 AI 生成的前端音乐网站，只用 HTML / CSS / 原生 JavaScript，用 Web Audio API 实时合成声音。">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
@@ -431,10 +431,10 @@ ul,ol{list-style:none;}
     <div class="wrap">
       <div class="hero">
         <div class="hero-text">
-          <span class="hero-tag">纯手写 · 无框架 · 零音频文件</span>
+          <span class="hero-tag">AI 生成代码 · 无框架 · 零音频文件</span>
           <h1>在一座<em>会发声</em>的岛上<br>听见自己</h1>
           <p class="lead">
-            声屿是一个完全用 HTML、CSS 和原生 JavaScript 写成的音乐网站。
+            声屿是一个只用 HTML、CSS 和原生 JavaScript 实现的前端音乐网站，代码由 AI 工具按需求生成。
             页面里的每一段旋律都由浏览器实时合成，不依赖任何音频文件与第三方库。
           </p>
           <div class="hero-actions">
@@ -533,6 +533,7 @@ ul,ol{list-style:none;}
             <dt>项目名称</dt><dd>声屿 Sound Isle</dd>
             <dt>课程</dt><dd>软件工程专业导论</dd>
             <dt>技术栈</dt><dd>HTML5 / CSS3 / 原生 JavaScript</dd>
+            <dt>代码来源</dt><dd>AI 工具按本人需求生成</dd>
             <dt>音频方案</dt><dd>Web Audio API 实时合成</dd>
             <dt>部署方式</dt><dd>GitHub Pages 静态托管</dd>
             <dt>代码规模</dt><dd>单文件，约 1150 行</dd>
@@ -548,13 +549,14 @@ ul,ol{list-style:none;}
         <h3>技术要点</h3>
         <ul class="point-list">
           <li><b>01</b><span><strong>语义化结构</strong>：header / nav / main / section / footer 划分页面骨架，表格与定义列表承载结构化数据。</span></li>
-          <li><b>02</b><span><strong>响应式布局</strong>：Grid 与 Flexbox 混合排版，三档媒体查询适配桌面、平板与手机。</span></li>
+          <li><b>02</b><span><strong>响应式布局</strong>：Grid 与 Flexbox 混合排版，960px 与 720px 两档断点覆盖桌面、平板与手机。</span></li>
           <li><b>03</b><span><strong>CSS 变量换肤</strong>：全部颜色收敛到自定义属性，切换 data-theme 即可整站换色。</span></li>
           <li><b>04</b><span><strong>Hash 路由</strong>：监听 hashchange 事件切换视图，不刷新页面即可跳转。</span></li>
           <li><b>05</b><span><strong>数据驱动渲染</strong>：曲目存放在对象数组中，用模板字符串与 map 渲染列表。</span></li>
           <li><b>06</b><span><strong>Web Audio 合成</strong>：振荡器与增益包络拼出旋律，AnalyserNode 取频谱驱动 Canvas 可视化。</span></li>
           <li><b>07</b><span><strong>本地持久化</strong>：localStorage 保存收藏与主题偏好，刷新后仍然保留。</span></li>
         </ul>
+        <p>说明：以上实现全部由 AI 工具按需求生成，本人的工作是确定范围、提出要求、审阅并测试结果、定位问题后逐条修正。</p>
       </div>
       <div class="site-foot">
         <span>声屿 Sound Isle · 关于</span>
