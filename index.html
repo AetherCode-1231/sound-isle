@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声屿 Sound Isle · 音乐网站</title>
+<meta name="description" content="声屿 Sound Isle：纯 HTML / CSS / JavaScript 手写的音乐网站，用 Web Audio API 实时合成声音。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+/* ===================== 1. 变量与基础 ===================== */
+:root{
+  --bg:#0a0710;
+  --bg-2:#120c1c;
+  --surface:#1a1326;
+  --surface-2:#221834;
+  --line:rgba(215,213,224,.12);
+  --line-strong:rgba(215,213,224,.26);
+  --text:#ece9f5;
+  --muted:#9b93b0;
+  --accent:#a678f0;
+  --accent-soft:rgba(166,120,240,.16);
+  --silver:#d7d5e0;
+  --shadow:0 18px 46px rgba(0,0,0,.55);
+  --radius:14px;
+  --font-serif:"Noto Serif SC",Songti SC,SimSun,serif;
+  --font-sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[data-theme="dawn"]{
+  --bg:#f4f1ea;
+  --bg-2:#eae4d8;
+  --surface:#fffdf8;
+  --surface-2:#f2ece0;
+  --line:rgba(42,32,58,.12);
+  --line-strong:rgba(42,32,58,.24);
+  --text:#241c31;
+  --muted:#6f6683;
+  --accent:#7b4fc4;
+  --accent-soft:rgba(123,79,196,.12);
+  --silver:#4a4159;
+  --shadow:0 16px 40px rgba(60,45,80,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(166,120,240,.20), transparent 62%),
+    radial-gradient(900px 520px at 6% 8%, rgba(90,140,200,.14), transparent 60%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg-2) 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  font-family:var(--font-sans);
+  font-weight:300;
+  line-height:1.7;
+  padding-bottom:104px;
+  transition:background .45s ease,color .3s ease;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+ul,ol{list-style:none;}
+::selection{background:var(--accent);color:#120c1c;}
+
+/* ===================== 2. 顶部导航（sticky 吸顶） ===================== */
+.topbar{
+  position:sticky;top:0;z-index:60;
+  display:flex;align-items:center;gap:28px;
+  padding:16px clamp(18px,5vw,68px);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:baseline;gap:10px;}
+.brand-mark{font-family:var(--font-serif);font-size:22px;font-weight:900;letter-spacing:.22em;}
+.brand-sub{font-size:10px;letter-spacing:.34em;color:var(--muted);text-transform:uppercase;}
+.nav{display:flex;gap:6px;margin-left:auto;}
+.nav a{
+  position:relative;padding:8px 16px;border-radius:999px;
+  font-size:14px;color:var(--muted);letter-spacing:.06em;
+  transition:color .25s ease,background .25s ease;
+}
+.nav a:hover{color:var(--text);background:var(--accent-soft);}
+.nav a.is-active{color:var(--text);background:var(--accent-soft);}
+.nav a.is-active::after{
+  content:"";position:absolute;left:50%;bottom:2px;
+  width:16px;height:2px;border-radius:2px;background:var(--accent);
+  transform:translateX(-50%);
+}
+.ghost-btn{
+  padding:7px 16px;border:1px solid var(--line-strong);border-radius:999px;
+  font-size:13px;color:var(--muted);letter-spacing:.08em;
+  transition:all .25s ease;
+}
+.ghost-btn:hover{color:var(--text);border-color:var(--accent);background:var(--accent-soft);}
+
+/* ===================== 3. 视图容器 ===================== */
+.view{display:none;animation:fadeUp .5s ease both;}
+.view.is-on{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,5vw,40px);}
+
+/* ===================== 4. 首页 Hero ===================== */
+.hero{
+  position:relative;
+  display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:56px;
+  padding:clamp(48px,9vh,110px) 0 clamp(36px,6vh,72px);
+}
+.hero-tag{
+  display:inline-block;margin-bottom:22px;padding:5px 14px;
+  border:1px solid var(--line-strong);border-radius:999px;
+  font-size:12px;letter-spacing:.24em;color:var(--muted);
+}
+.hero h1{
+  font-family:var(--font-serif);
+  font-size:clamp(40px,4.5vw,64px);font-weight:900;line-height:1.12;letter-spacing:.03em;
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,var(--accent),var(--silver));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p.lead{
+  max-width:30em;margin:24px 0 34px;color:var(--muted);font-size:16px;line-height:1.9;
+}
+.hero-actions{display:flex;gap:14px;flex-wrap:wrap;}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:13px 30px;border-radius:999px;
+  font-size:15px;letter-spacing:.08em;
+  transition:transform .25s ease,box-shadow .25s ease,background .25s ease;
+}
+.btn-primary{background:var(--accent);color:#100a1a;font-weight:500;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(166,120,240,.38);}
+.btn-line{border:1px solid var(--line-strong);color:var(--text);}
+.btn-line:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px);}
+
+/* 黑胶唱片视觉 */
+.disc-stage{position:relative;display:grid;place-items:center;min-height:340px;}
+.disc{
+  width:clamp(220px,26vw,320px);aspect-ratio:1;border-radius:50%;
+  background:
+    repeating-radial-gradient(circle at 50% 50%,#191020 0 2px,#241730 2px 4px);
+  box-shadow:var(--shadow),inset 0 0 0 1px rgba(215,213,224,.10);
+  display:grid;place-items:center;
+  animation:spin 18s linear infinite;
+  animation-play-state:paused;
+}
+.disc.is-playing{animation-play-state:running;}
+.disc::after{
+  content:"";position:absolute;width:34%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),transparent 60%),var(--accent);
+}
+.disc::before{
+  content:"";position:absolute;width:5%;aspect-ratio:1;border-radius:50%;background:var(--bg);z-index:2;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.disc-glow{
+  position:absolute;inset:auto;width:clamp(280px,34vw,420px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(166,120,240,.30),transparent 66%);
+  filter:blur(14px);z-index:-1;
+}
+
+/* ===================== 5. 区块标题 ===================== */
+.sec-head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  margin:8px 0 26px;padding-bottom:14px;border-bottom:1px solid var(--line);
+}
+.sec-head h2{font-family:var(--font-serif);font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:.08em;}
+.sec-head span{font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;}
+
+/* ===================== 6. 推荐卡片（Grid） ===================== */
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:clamp(46px,7vh,86px);}
+.pick{
+  position:relative;overflow:hidden;
+  padding:22px;border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(160deg,var(--surface),transparent);
+  transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+.pick:hover{transform:translateY(-6px);border-color:var(--line-strong);box-shadow:var(--shadow);}
+.pick-cover{
+  height:132px;border-radius:10px;margin-bottom:18px;
+  display:grid;place-items:center;
+  font-family:var(--font-serif);font-size:34px;color:rgba(255,255,255,.92);
+  letter-spacing:.2em;
+}
+.pick h3{font-size:17px;font-weight:500;letter-spacing:.06em;margin-bottom:6px;}
+.pick p{font-size:13px;color:var(--muted);}
+
+/* ===================== 7. 曲库工具栏 ===================== */
+.toolbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+  padding:18px 0 10px;
+}
+.search-box{
+  display:flex;align-items:center;gap:10px;
+  flex:1 1 260px;min-width:220px;
+  padding:11px 18px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);transition:border-color .25s ease;
+}
+.search-box:focus-within{border-color:var(--accent);}
+.search-box input{
+  flex:1;border:none;outline:none;background:none;color:var(--text);
+  font-family:inherit;font-size:14px;letter-spacing:.03em;
+}
+.search-box input::placeholder{color:var(--muted);}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  padding:8px 18px;border:1px solid var(--line);border-radius:999px;
+  font-size:13px;color:var(--muted);letter-spacing:.08em;
+  transition:all .22s ease;
+}
+.chip:hover{color:var(--text);border-color:var(--line-strong);}
+.chip.is-on{background:var(--accent);border-color:var(--accent);color:#100a1a;}
+.toolbar-meta{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 0 20px;font-size:13px;color:var(--muted);letter-spacing:.06em;
+}
+
+/* ===================== 8. 曲目行 ===================== */
+.track-list{display:grid;gap:6px;margin-bottom:64px;}
+.track{
+  display:grid;grid-template-columns:44px 56px minmax(0,1.6fr) 1fr 88px 64px 46px;
+  align-items:center;gap:16px;
+  padding:12px 16px;border-radius:12px;
+  border:1px solid transparent;
+  transition:background .22s ease,border-color .22s ease;
+  cursor:pointer;
+}
+.track:hover{background:var(--surface);border-color:var(--line);}
+.track.is-current{background:var(--accent-soft);border-color:var(--accent);}
+.track-no{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;}
+.track.is-current .track-no{color:var(--accent);}
+.track-cover{
+  width:48px;aspect-ratio:1;border-radius:8px;
+  display:grid;place-items:center;font-size:15px;color:rgba(255,255,255,.9);
+}
+.track-title{font-size:15px;letter-spacing:.03em;}
+.track-title small{display:block;font-size:12px;color:var(--muted);letter-spacing:.08em;margin-top:2px;}
+.track-artist,.track-genre,.track-time{font-size:13px;color:var(--muted);}
+.track-time{text-align:right;font-variant-numeric:tabular-nums;}
+.track-actions{display:flex;gap:6px;justify-content:flex-end;}
+.icon-btn{
+  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  color:var(--muted);font-size:15px;line-height:1;
+  transition:all .2s ease;
+}
+.icon-btn:hover{color:var(--text);background:var(--surface-2);}
+.icon-btn.is-fav{color:var(--accent);}
+.empty{
+  padding:64px 0;text-align:center;color:var(--muted);font-size:14px;letter-spacing:.1em;
+}
+
+/* ===================== 9. 榜单表格 ===================== */
+.chart-table{
+  width:100%;border-collapse:collapse;margin-bottom:26px;
+  font-size:14px;
+}
+.chart-table th{
+  padding:12px 10px;text-align:left;font-weight:400;font-size:12px;
+  letter-spacing:.16em;color:var(--muted);border-bottom:1px solid var(--line-strong);
+}
+.chart-table td{padding:14px 10px;border-bottom:1px solid var(--line);}
+.chart-table tbody tr{transition:background .2s ease;}
+.chart-table tbody tr:hover{background:var(--surface);}
+.chart-table .num{font-variant-numeric:tabular-nums;color:var(--muted);}
+.bar-cell{width:34%;}
+.bar{
+  position:relative;height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden;
+}
+.bar i{
+  position:absolute;inset:0 auto 0 0;border-radius:6px;
+  background:linear-gradient(90deg,var(--accent),var(--silver));
+  animation:grow 1s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes grow{from{width:0;}}
+
+/* ===================== 10. 关于 ===================== */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:30px;}
+.panel{
+  padding:26px;border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(170deg,var(--surface),transparent);
+}
+.panel h3{font-family:var(--font-serif);font-size:18px;font-weight:600;letter-spacing:.1em;margin-bottom:16px;}
+.panel p{font-size:14px;color:var(--muted);line-height:1.9;margin-bottom:10px;}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px;}
+.kv dt{color:var(--muted);letter-spacing:.06em;}
+.kv dd{color:var(--text);}
+.point-list{display:grid;gap:12px;}
+.point-list li{
+  display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:14px;color:var(--muted);line-height:1.8;
+}
+.point-list li b{color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums;}
+.point-list li span strong{color:var(--text);font-weight:500;}
+
+/* ===================== 11. 底部播放条 ===================== */
+.player{
+  position:fixed;left:0;right:0;bottom:0;z-index:80;
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;
+  padding:12px clamp(16px,4vw,40px);
+  background:color-mix(in srgb,var(--bg-2) 92%,transparent);
+  backdrop-filter:blur(20px);
+  border-top:1px solid var(--line);
+}
+.p-left{display:flex;align-items:center;gap:14px;min-width:0;}
+.p-cover{
+  width:46px;aspect-ratio:1;border-radius:9px;flex-shrink:0;
+  display:grid;place-items:center;font-size:16px;color:rgba(255,255,255,.92);
+}
+.p-meta{min-width:0;}
+.p-title{font-size:14px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.p-artist{font-size:12px;color:var(--muted);letter-spacing:.08em;}
+.p-mid{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;}
+.p-controls{display:flex;align-items:center;gap:9px;}
+.round-btn{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  color:var(--muted);transition:all .2s ease;
+}
+.round-btn:hover{color:var(--text);background:var(--surface-2);}
+.round-btn.play{
+  width:42px;height:42px;background:var(--accent);color:#100a1a;font-size:15px;
+}
+.round-btn.play:hover{box-shadow:0 8px 22px rgba(166,120,240,.45);transform:scale(1.04);}
+.p-progress{display:flex;align-items:center;gap:12px;width:100%;max-width:520px;}
+.p-progress time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px;text-align:center;}
+.seek{
+  position:relative;flex:1;height:16px;display:flex;align-items:center;cursor:pointer;
+}
+.seek-track{position:relative;width:100%;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden;}
+.seek-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--silver));}
+.seek:hover .seek-fill{filter:brightness(1.15);}
+.p-right{display:flex;align-items:center;gap:10px;}
+.volume{
+  -webkit-appearance:none;appearance:none;width:88px;height:3px;border-radius:3px;
+  background:var(--surface-2);outline:none;cursor:pointer;
+}
+.volume::-webkit-slider-thumb{
+  -webkit-appearance:none;width:11px;height:11px;border-radius:50%;
+  background:var(--accent);cursor:pointer;
+}
+
+/* ===================== 12. 展开的播放面板 ===================== */
+.now-panel{
+  position:fixed;inset:0;z-index:90;
+  display:grid;grid-template-columns:1fr 1fr;gap:0;
+  background:linear-gradient(150deg,var(--bg) 0%,var(--bg-2) 100%);
+  opacity:0;visibility:hidden;transform:translateY(24px);
+  transition:opacity .35s ease,transform .35s ease,visibility .35s;
+}
+.now-panel.is-open{opacity:1;visibility:visible;transform:none;}
+.np-visual{display:grid;place-items:center;position:relative;padding:40px;}
+.np-visual canvas{width:100%;max-width:440px;aspect-ratio:1;}
+.np-info{
+  display:flex;flex-direction:column;justify-content:center;gap:22px;
+  padding:64px clamp(26px,5vw,70px);border-left:1px solid var(--line);
+  overflow-y:auto;
+}
+.np-eyebrow{font-size:11px;letter-spacing:.34em;color:var(--muted);text-transform:uppercase;}
+.np-title{font-family:var(--font-serif);font-size:clamp(28px,3.6vw,44px);font-weight:900;line-height:1.2;letter-spacing:.04em;}
+.np-artist{font-size:14px;color:var(--muted);letter-spacing:.14em;}
+.lyric{display:grid;gap:10px;padding:6px 0;}
+.lyric p{
+  font-size:15px;color:var(--muted);line-height:1.9;letter-spacing:.06em;
+  transition:color .3s ease,transform .3s ease;
+}
+.lyric p.is-on{color:var(--text);transform:translateX(6px);}
+.np-close{
+  position:absolute;top:22px;right:26px;font-size:13px;letter-spacing:.16em;color:var(--muted);
+  padding:8px 16px;border:1px solid var(--line);border-radius:999px;transition:all .22s ease;
+}
+.np-close:hover{color:var(--text);border-color:var(--accent);}
+
+/* ===================== 13. 页脚 ===================== */
+.site-foot{
+  padding:46px 0 26px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--muted);letter-spacing:.1em;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+
+/* ===================== 14. 无障碍：减弱动效 ===================== */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *{animation-duration:.01s !important;animation-delay:0s !important;transition-duration:.01s !important;}
+}
+
+/* ===================== 15. 响应式 ===================== */
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;gap:34px;}
+  .disc-stage{order:-1;min-height:250px;}
+  .pick-grid{grid-template-columns:1fr 1fr;}
+  .about-grid{grid-template-columns:1fr;}
+  .now-panel{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+  .np-info{border-left:none;border-top:1px solid var(--line);padding:36px 24px 60px;}
+  .np-visual{padding:60px 24px 10px;}
+}
+@media (max-width:720px){
+  .topbar{gap:12px;padding:12px 18px;flex-wrap:wrap;}
+  .brand-sub{display:none;}
+  .nav{margin-left:0;overflow-x:auto;}
+  .nav a{padding:7px 12px;font-size:13px;}
+  .pick-grid{grid-template-columns:1fr;}
+  .track{grid-template-columns:34px 44px minmax(0,1fr) 54px 40px;gap:10px;padding:10px;}
+  .track-artist,.track-genre{display:none;}
+  .chart-table .bar-cell{display:none;}
+  .p-right{display:none;}
+  .p-progress{max-width:none;}
+  .site-foot{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== 顶部导航 ===================== -->
+<header class="topbar">
+  <a class="brand" href="#home">
+    <span class="brand-mark">声屿</span>
+    <span class="brand-sub">Sound&nbsp;Isle</span>
+  </a>
+  <nav class="nav" id="nav">
+    <a href="#home" data-view="home">首页</a>
+    <a href="#library" data-view="library">曲库</a>
+    <a href="#charts" data-view="charts">榜单</a>
+    <a href="#about" data-view="about">关于</a>
+  </nav>
+  <button class="ghost-btn" id="themeBtn" type="button">晨光</button>
+</header>
+
+<main>
+  <!-- ===================== 视图：首页 ===================== -->
+  <section class="view is-on" id="view-home">
+    <div class="wrap">
+      <div class="hero">
+        <div class="hero-text">
+          <span class="hero-tag">纯手写 · 无框架 · 零音频文件</span>
+          <h1>在一座<em>会发声</em>的岛上<br>听见自己</h1>
+          <p class="lead">
+            声屿是一个完全用 HTML、CSS 和原生 JavaScript 写成的音乐网站。
+            页面里的每一段旋律都由浏览器实时合成，不依赖任何音频文件与第三方库。
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="heroPlay" type="button">开始聆听</button>
+            <a class="btn btn-line" href="#library">浏览曲库</a>
+          </div>
+        </div>
+        <div class="disc-stage">
+          <div class="disc-glow"></div>
+          <div class="disc" id="heroDisc"></div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <h2>今日推荐</h2>
+        <span>Editor's Picks</span>
+      </div>
+      <div class="pick-grid" id="pickGrid"></div>
+
+      <div class="site-foot">
+        <span>声屿 Sound Isle · 软件工程专业导论课程作业</span>
+        <span>纯 HTML / CSS / JavaScript 实现</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 视图：曲库 ===================== -->
+  <section class="view" id="view-library">
+    <div class="wrap">
+      <div class="sec-head" style="margin-top:44px">
+        <h2>曲库</h2>
+        <span>Library</span>
+      </div>
+      <div class="toolbar">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" id="searchInput" placeholder="搜索歌名、歌手或风格…" autocomplete="off">
+        </label>
+        <div class="chips" id="genreChips"></div>
+        <button class="chip" id="favOnly" type="button">只看收藏</button>
+      </div>
+      <div class="toolbar-meta">
+        <span id="resultCount">共 0 首</span>
+        <span id="sortHint">按播放量排序 · 点击任意一行即可播放</span>
+      </div>
+      <div class="track-list" id="trackList"></div>
+      <div class="site-foot">
+        <span>声屿 Sound Isle · 曲库</span>
+        <span>键盘 空格 播放 / 暂停</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 视图：榜单 ===================== -->
+  <section class="view" id="view-charts">
+    <div class="wrap">
+      <div class="sec-head" style="margin-top:44px">
+        <h2>本周榜单</h2>
+        <span>Weekly Chart</span>
+      </div>
+      <table class="chart-table">
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>作品</th>
+            <th>风格</th>
+            <th class="bar-cell">热度</th>
+            <th style="text-align:right">播放量</th>
+          </tr>
+        </thead>
+        <tbody id="chartBody"></tbody>
+      </table>
+      <div class="panel" style="margin-bottom:64px">
+        <h3>榜单说明</h3>
+        <p>榜单数据来自本页内置的曲目表，按播放量降序排列，热度条宽度由 JavaScript 按最大值等比换算，动画由 CSS keyframes 完成。</p>
+        <p>页面不请求任何后端接口：搜索、筛选、收藏与排序全部在浏览器端完成。</p>
+      </div>
+      <div class="site-foot">
+        <span>声屿 Sound Isle · 榜单</span>
+        <span>数据仅用于课程演示</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 视图：关于 ===================== -->
+  <section class="view" id="view-about">
+    <div class="wrap">
+      <div class="sec-head" style="margin-top:44px">
+        <h2>关于本站</h2>
+        <span>About</span>
+      </div>
+      <div class="about-grid">
+        <div class="panel">
+          <h3>项目信息</h3>
+          <dl class="kv">
+            <dt>项目名称</dt><dd>声屿 Sound Isle</dd>
+            <dt>课程</dt><dd>软件工程专业导论</dd>
+            <dt>技术栈</dt><dd>HTML5 / CSS3 / 原生 JavaScript</dd>
+            <dt>音频方案</dt><dd>Web Audio API 实时合成</dd>
+            <dt>部署方式</dt><dd>GitHub Pages 静态托管</dd>
+            <dt>代码规模</dt><dd>单文件，约 1150 行</dd>
+          </dl>
+        </div>
+        <div class="panel">
+          <h3>设计说明</h3>
+          <p>视觉上采用深紫与银灰的低饱和配色，用黑胶唱片的旋转作为视觉锚点，安静、克制，不抢音乐。</p>
+          <p>交互遵循「一次点击即可听到声音」的原则：首页与曲库任意一首歌都能直接播放，播放状态在导航、曲库、播放条之间实时同步。</p>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:64px">
+        <h3>技术要点</h3>
+        <ul class="point-list">
+          <li><b>01</b><span><strong>语义化结构</strong>：header / nav / main / section / footer 划分页面骨架，表格与定义列表承载结构化数据。</span></li>
+          <li><b>02</b><span><strong>响应式布局</strong>：Grid 与 Flexbox 混合排版，三档媒体查询适配桌面、平板与手机。</span></li>
+          <li><b>03</b><span><strong>CSS 变量换肤</strong>：全部颜色收敛到自定义属性，切换 data-theme 即可整站换色。</span></li>
+          <li><b>04</b><span><strong>Hash 路由</strong>：监听 hashchange 事件切换视图，不刷新页面即可跳转。</span></li>
+          <li><b>05</b><span><strong>数据驱动渲染</strong>：曲目存放在对象数组中，用模板字符串与 map 渲染列表。</span></li>
+          <li><b>06</b><span><strong>Web Audio 合成</strong>：振荡器与增益包络拼出旋律，AnalyserNode 取频谱驱动 Canvas 可视化。</span></li>
+          <li><b>07</b><span><strong>本地持久化</strong>：localStorage 保存收藏与主题偏好，刷新后仍然保留。</span></li>
+        </ul>
+      </div>
+      <div class="site-foot">
+        <span>声屿 Sound Isle · 关于</span>
+        <span>2026 秋季学期</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== 展开播放面板 ===================== -->
+<div class="now-panel" id="nowPanel">
+  <button class="np-close" id="npClose" type="button">收起 ↩</button>
+  <div class="np-visual">
+    <canvas id="viz" width="900" height="900"></canvas>
+  </div>
+  <div class="np-info">
+    <span class="np-eyebrow">Now Playing</span>
+    <h2 class="np-title" id="npTitle">未选择曲目</h2>
+    <span class="np-artist" id="npArtist">—</span>
+    <div class="lyric" id="npLyric"></div>
+  </div>
+</div>
+
+<!-- ===================== 底部播放条 ===================== -->
+<div class="player">
+  <div class="p-left">
+    <div class="p-cover" id="pCover">♪</div>
+    <div class="p-meta">
+      <div class="p-title" id="pTitle">未选择曲目</div>
+      <div class="p-artist" id="pArtist">声屿 Sound Isle</div>
+    </div>
+  </div>
+  <div class="p-mid">
+    <div class="p-controls">
+      <button class="round-btn" id="prevBtn" type="button" title="上一首">⏮</button>
+      <button class="round-btn play" id="playBtn" type="button" title="播放 / 暂停">▶</button>
+      <button class="round-btn" id="nextBtn" type="button" title="下一首">⏭</button>
+      <button class="round-btn" id="favBtn" type="button" title="收藏">♡</button>
+    </div>
+    <div class="p-progress">
+      <time id="curTime">0:00</time>
+      <div class="seek" id="seek">
+        <div class="seek-track"><div class="seek-fill" id="seekFill"></div></div>
+      </div>
+      <time id="durTime">0:00</time>
+    </div>
+  </div>
+  <div class="p-right">
+    <button class="round-btn" id="expandBtn" type="button" title="展开播放页">⤢</button>
+    <input class="volume" id="volume" type="range" min="0" max="100" value="70" aria-label="音量">
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   0. 曲目数据（对象数组 + 合成参数）
+   ========================================================= */
+const TRACKS = [
+  { id:1,  title:"夜航西飞",   artist:"林知屿", genre:"流行", bpm:92,  dur:214, plays:128400,
+    c1:"#7c5cd6", c2:"#2b1b46", root:220.0, wave:"triangle",
+    lyrics:["舷窗外的云在退潮","我把耳机调到最亮的频道","这座城市正在熄灯","而我刚好起飞"] },
+  { id:2,  title:"雾中广播",   artist:"陈九",   genre:"电子", bpm:120, dur:246, plays:203900,
+    c1:"#4a7fd4", c2:"#141b39", root:174.6, wave:"sawtooth",
+    lyrics:["频率在雾里拧成一股线","谁在远处重复同一句话","请调到 88.7","这里还有人在唱歌"] },
+  { id:3,  title:"锈色列车",   artist:"铁皮巷", genre:"摇滚", bpm:138, dur:198, plays:96500,
+    c1:"#c2683f", c2:"#3a1610", root:146.8, wave:"square",
+    lyrics:["铁轨把黄昏切成两半","一半给我 一半给风","别问终点在哪","先让轮子响起来"] },
+  { id:4,  title:"潮汐书",     artist:"沈岸",   genre:"民谣", bpm:76,  dur:262, plays:154200,
+    c1:"#4f9c86", c2:"#12302a", root:196.0, wave:"sine",
+    lyrics:["我把信写在海的边上","等潮水替我寄出","如果它退得够远","你会看见那些字"] },
+  { id:5,  title:"玻璃走廊",   artist:"白鹭",   genre:"流行", bpm:104, dur:232, plays:112800,
+    c1:"#9a6bd1", c2:"#241535", root:233.1, wave:"triangle",
+    lyrics:["走廊尽头有一扇窗","光从那里慢慢流进来","我们隔着玻璃说话","但都听得很清楚"] },
+  { id:6,  title:"脉冲",       artist:"零号信号",genre:"电子", bpm:128, dur:236, plays:187600,
+    c1:"#3f8ec4", c2:"#0e2233", root:164.8, wave:"sawtooth",
+    lyrics:["一秒一拍 心跳校准","所有的延迟都归零","把噪声压到最低","剩下的就是答案"] },
+  { id:7,  title:"无人岛日记", artist:"林知屿", genre:"民谣", bpm:82,  dur:248, plays:87400,
+    c1:"#6f8f5c", c2:"#1b2a17", root:174.6, wave:"sine",
+    lyrics:["第一天 我学会了听风","第七天 我给它取了名字","岛很小 但足够放下一个人","和一杯凉掉的茶"] },
+  { id:8,  title:"过曝",       artist:"铁皮巷", genre:"摇滚", bpm:146, dur:206, plays:73200,
+    c1:"#b8455c", c2:"#33101a", root:155.6, wave:"square",
+    lyrics:["灯太亮 就看不清脸","声音太大 就听不见词","我们都在过曝的那一帧里","笑得很好看"] },
+  { id:9,  title:"晚八点的雨", artist:"陈九",   genre:"流行", bpm:88,  dur:254, plays:141300,
+    c1:"#6a5ac4", c2:"#1d1738", root:207.7, wave:"triangle",
+    lyrics:["雨落在八点零七分","公交站牌下有三个人","谁都没有说话","但谁都在等同一班车"] },
+  { id:10, title:"低空飞行",   artist:"白鹭",   genre:"电子", bpm:112, dur:228, plays:99800,
+    c1:"#5f7fd0", c2:"#131a2e", root:185.0, wave:"sawtooth",
+    lyrics:["贴着屋顶飞过整座城","看见每一扇窗里的灯","我不打算降落","除非你开窗"] },
+  { id:11, title:"旧磁带",     artist:"沈岸",   genre:"民谣", bpm:70,  dur:276, plays:64000,
+    c1:"#a3763f", c2:"#2b1d0f", root:164.8, wave:"sine",
+    lyrics:["磁带转到 B 面的时候","刚好是我们分开的那年","沙沙声盖住了一句歌词","我听了十年才听清"] },
+  { id:12, title:"回声塔",     artist:"零号信号",genre:"摇滚", bpm:132, dur:222, plays:119500,
+    c1:"#8a4f8f", c2:"#26102a", root:138.6, wave:"square",
+    lyrics:["我对着塔喊了一声","三秒后它回给我两声","后来我才明白","它也在等一个回应"] }
+];
+
+const GENRES = ["全部", "流行", "电子", "摇滚", "民谣"];
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+/* =========================================================
+   1. 工具函数
+   ========================================================= */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function fmtTime(sec){
+  const s = Math.max(0, Math.floor(sec));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function coverStyle(t){
+  return `background:linear-gradient(145deg,${t.c1},${t.c2})`;
+}
+function trackById(id){
+  return TRACKS.find(t => t.id === id) || null;
+}
+
+/* =========================================================
+   2. 全局状态
+   ========================================================= */
+const state = {
+  view: "home",
+  genre: "全部",
+  keyword: "",
+  favOnly: false,
+  currentId: 1,
+  playing: false,
+  elapsed: 0,
+  volume: 0.7
+};
+let favorites = [];
+try{
+  favorites = JSON.parse(localStorage.getItem("soundisle_fav") || "[]");
+}catch(e){
+  favorites = [];
+}
+
+/* =========================================================
+   3. 视图切换（hash 路由）
+   ========================================================= */
+function showView(name){
+  if(!name || !$("#view-" + name)) name = "home";
+  state.view = name;
+  $$(".view").forEach(sec => sec.classList.toggle("is-on", sec.id === "view-" + name));
+  $$("#nav a").forEach(a => a.classList.toggle("is-active", a.dataset.view === name));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function syncHash(){
+  const name = location.hash.replace("#", "") || "home";
+  if(name === "now"){
+    $("#nowPanel").classList.add("is-open");
+    return;
+  }
+  $("#nowPanel").classList.remove("is-open");
+  showView(name);
+}
+window.addEventListener("hashchange", syncHash);
+
+/* =========================================================
+   4. 渲染：推荐、曲目列表、榜单、歌词
+   ========================================================= */
+function renderPicks(){
+  const picks = TRACKS.slice().sort((a, b) => b.plays - a.plays).slice(0, 3);
+  $("#pickGrid").innerHTML = picks.map(t => `
+    <article class="pick" data-id="${t.id}">
+      <div class="pick-cover" style="${coverStyle(t)}">${t.title.slice(0, 1)}</div>
+      <h3>${t.title}</h3>
+      <p>${t.artist} · ${t.genre} · ${fmtTime(t.dur)}</p>
+    </article>
+  `).join("");
+}
+
+function currentList(){
+  return TRACKS
+    .filter(t => state.genre === "全部" || t.genre === state.genre)
+    .filter(t => !state.favOnly || favorites.includes(t.id))
+    .filter(t => {
+      const kw = state.keyword.trim().toLowerCase();
+      if(!kw) return true;
+      return (t.title + t.artist + t.genre).toLowerCase().includes(kw);
+    })
+    .sort((a, b) => b.plays - a.plays);
+}
+
+function renderList(){
+  const list = currentList();
+  const box = $("#trackList");
+  $("#resultCount").textContent = "共 " + list.length + " 首";
+
+  if(list.length === 0){
+    box.innerHTML = `<div class="empty">没有找到符合条件的曲目，换个关键词试试。</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map((t, i) => {
+    const fav = favorites.includes(t.id);
+    return `
+    <div class="track ${t.id === state.currentId ? "is-current" : ""}" data-id="${t.id}">
+      <span class="track-no">${String(i + 1).padStart(2, "0")}</span>
+      <div class="track-cover" style="${coverStyle(t)}">${t.title.slice(0, 1)}</div>
+      <div class="track-title">${t.title}<small>${t.bpm} BPM</small></div>
+      <span class="track-artist">${t.artist}</span>
+      <span class="track-genre">${t.genre}</span>
+      <span class="track-time">${fmtTime(t.dur)}</span>
+      <div class="track-actions">
+        <button class="icon-btn ${fav ? "is-fav" : ""}" data-fav="${t.id}" type="button">${fav ? "♥" : "♡"}</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderCharts(){
+  const top = TRACKS.slice().sort((a, b) => b.plays - a.plays).slice(0, 8);
+  const max = top[0].plays;
+  $("#chartBody").innerHTML = top.map((t, i) => `
+    <tr>
+      <td class="num">${String(i + 1).padStart(2, "0")}</td>
+      <td>${t.title}<span style="color:var(--muted);font-size:12px"> · ${t.artist}</span></td>
+      <td class="num">${t.genre}</td>
+      <td class="bar-cell"><div class="bar"><i style="width:${(t.plays / max * 100).toFixed(1)}%"></i></div></td>
+      <td class="num" style="text-align:right">${t.plays.toLocaleString("en-US")}</td>
+    </tr>
+  `).join("");
+}
+
+function renderGenreChips(){
+  $("#genreChips").innerHTML = GENRES.map(g => `
+    <button class="chip ${g === state.genre ? "is-on" : ""}" data-genre="${g}" type="button">${g}</button>
+  `).join("");
+}
+
+function renderLyric(){
+  const t = trackById(state.currentId);
+  const box = $("#npLyric");
+  if(!t){
+    box.innerHTML = `<p>选择一首歌，歌词会在这里出现。</p>`;
+    return;
+  }
+  box.innerHTML = t.lyrics.map((line, i) => `<p data-line="${i}">${line}</p>`).join("");
+}
+
+/* =========================================================
+   5. 播放器界面同步
+   ========================================================= */
+function paintPlayer(){
+  const t = trackById(state.currentId);
+  if(!t) return;
+
+  $("#pTitle").textContent = t.title;
+  $("#pArtist").textContent = t.artist + " · " + t.genre;
+  $("#pCover").style.cssText = coverStyle(t);
+  $("#pCover").textContent = t.title.slice(0, 1);
+
+  $("#npTitle").textContent = t.title;
+  $("#npArtist").textContent = t.artist + " · " + t.bpm + " BPM · " + t.genre;
+
+  const fav = favorites.includes(t.id);
+  $("#favBtn").textContent = fav ? "♥" : "♡";
+  $("#favBtn").classList.toggle("is-fav", fav);
+
+  $("#durTime").textContent = fmtTime(t.dur);
+  $("#curTime").textContent = fmtTime(state.elapsed);
+  $("#seekFill").style.width = (state.elapsed / t.dur * 100).toFixed(2) + "%";
+  $("#playBtn").textContent = state.playing ? "❚❚" : "▶";
+  $("#heroDisc").classList.toggle("is-playing", state.playing);
+  $$(".track").forEach(el => el.classList.toggle("is-current", Number(el.dataset.id) === state.currentId));
+}
+
+/* =========================================================
+   6. Web Audio 合成
+   ========================================================= */
+let audioCtx = null, master = null, analyser = null, freqData = null;
+let nextNoteTime = 0, stepIndex = 0, schedulerTimer = null;
+let pattern = [0, 2, 4, 7, 4, 2, 7, 9];
+
+function ensureAudio(){
+  if(audioCtx) return audioCtx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+  master = audioCtx.createGain();
+  master.gain.value = state.volume * 0.22;
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 512;
+  master.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+  return audioCtx;
+}
+
+function playNote(freq, startAt, len, wave, gainValue){
+  const osc = audioCtx.createOscillator();
+  const env = audioCtx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, startAt);
+  env.gain.setValueAtTime(0, startAt);
+  env.gain.linearRampToValueAtTime(gainValue, startAt + 0.02);
+  env.gain.exponentialRampToValueAtTime(0.0008, startAt + len);
+  osc.connect(env);
+  env.connect(master);
+  osc.start(startAt);
+  osc.stop(startAt + len + 0.02);
+}
+
+function scheduleStep(step, when){
+  const t = trackById(state.currentId);
+  if(!t) return;
+  const beat = 60 / t.bpm;
+  const half = beat / 2;
+
+  // 旋律：五声音阶琶音
+  const degree = pattern[step % pattern.length];
+  const freq = t.root * Math.pow(2, degree / 12);
+  playNote(freq, when, half * 1.6, t.wave, 0.30);
+
+  // 低音：每两拍一次
+  if(step % 4 === 0){
+    playNote(t.root / 2, when, beat * 1.8, "sine", 0.42);
+  }
+  // 高音点缀
+  if(step % 8 === 5){
+    playNote(freq * 2, when, half, "triangle", 0.12);
+  }
+}
+
+function scheduler(){
+  if(!audioCtx || !state.playing) return;
+  const t = trackById(state.currentId);
+  const half = 60 / t.bpm / 2;
+  while(nextNoteTime < audioCtx.currentTime + 0.25){
+    scheduleStep(stepIndex, nextNoteTime);
+    nextNoteTime += half;
+    stepIndex++;
+  }
+}
+
+function startTicking(){
+  stopTicking();
+  schedulerTimer = setInterval(scheduler, 60);
+}
+function stopTicking(){
+  if(schedulerTimer){
+    clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+}
+
+/* =========================================================
+   7. 播放控制
+   ========================================================= */
+function play(id){
+  ensureAudio();
+  if(audioCtx.state === "suspended") audioCtx.resume();
+
+  if(id && id !== state.currentId){
+    state.currentId = id;
+    state.elapsed = 0;
+    stepIndex = 0;
+    renderLyric();
+  }
+  if(!trackById(state.currentId)) state.currentId = TRACKS[0].id;
+
+  state.playing = true;
+  nextNoteTime = audioCtx.currentTime + 0.06;
+  startTicking();
+  startProgress();
+  paintPlayer();
+  renderList();
+}
+
+function pause(){
+  state.playing = false;
+  stopTicking();
+  paintPlayer();
+}
+
+function toggle(){
+  if(state.playing) pause();
+  else play();
+}
+
+function next(offset){
+  const list = currentList();
+  const pool = list.length ? list : TRACKS;
+  const idx = pool.findIndex(t => t.id === state.currentId);
+  const target = pool[(idx + offset + pool.length) % pool.length];
+  play(target.id);
+}
+
+/* =========================================================
+   8. 进度条
+   ========================================================= */
+let rafId = null, lastStamp = 0;
+
+function startProgress(){
+  cancelAnimationFrame(rafId);
+  lastStamp = performance.now();
+  const loop = (now) => {
+    if(!state.playing) return;
+    const dt = (now - lastStamp) / 1000;
+    lastStamp = now;
+    state.elapsed += dt;
+
+    const t = trackById(state.currentId);
+    if(t && state.elapsed >= t.dur){
+      state.elapsed = 0;
+      next(1);
+      return;
+    }
+    $("#seekFill").style.width = (state.elapsed / t.dur * 100).toFixed(2) + "%";
+    $("#curTime").textContent = fmtTime(state.elapsed);
+    highlightLyric();
+    rafId = requestAnimationFrame(loop);
+  };
+  rafId = requestAnimationFrame(loop);
+}
+
+function highlightLyric(){
+  const t = trackById(state.currentId);
+  if(!t) return;
+  const lines = $$("#npLyric p");
+  if(!lines.length) return;
+  const span = t.dur / lines.length;
+  const idx = Math.min(lines.length - 1, Math.floor(state.elapsed / span));
+  lines.forEach((p, i) => p.classList.toggle("is-on", i === idx));
+}
+
+/* =========================================================
+   9. Canvas 可视化
+   ========================================================= */
+const canvas = $("#viz");
+const ctx2d = canvas.getContext("2d");
+
+function drawViz(){
+  const w = canvas.width, h = canvas.height;
+  ctx2d.clearRect(0, 0, w, h);
+
+  const bars = 64;
+  const gap = 6;
+  const bw = (w - gap * (bars - 1)) / bars;
+
+  if(analyser) analyser.getByteFrequencyData(freqData);
+
+  for(let i = 0; i < bars; i++){
+    let v;
+    if(analyser && state.playing){
+      v = freqData[Math.floor(i * 2.4)] / 255;
+    }else{
+      const ph = i / bars * Math.PI * 3.2;
+      v = 0.30 + 0.28 * Math.abs(Math.sin(ph + Date.now() / 1100));
+    }
+    const bh = Math.max(6, v * h * 0.82);
+    const x = i * (bw + gap);
+    const y = (h - bh) / 2;
+    const grad = ctx2d.createLinearGradient(0, y, 0, y + bh);
+    grad.addColorStop(0, "rgba(215,213,224,.92)");
+    grad.addColorStop(1, "rgba(166,120,240,.55)");
+    ctx2d.fillStyle = grad;
+    const r = Math.min(bw / 2, 8);
+    ctx2d.beginPath();
+    ctx2d.roundRect(x, y, bw, bh, r);
+    ctx2d.fill();
+  }
+  requestAnimationFrame(drawViz);
+}
+
+/* =========================================================
+   10. 收藏与主题
+   ========================================================= */
+function toggleFav(id){
+  const i = favorites.indexOf(id);
+  if(i >= 0) favorites.splice(i, 1);
+  else favorites.push(id);
+  localStorage.setItem("soundisle_fav", JSON.stringify(favorites));
+  renderList();
+  paintPlayer();
+}
+
+function applyTheme(theme){
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("soundisle_theme", theme);
+  $("#themeBtn").textContent = theme === "night" ? "晨光" : "夜色";
+}
+
+/* =========================================================
+   11. 事件绑定
+   ========================================================= */
+function bindEvents(){
+  // 导航
+  $("#nav").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-view]");
+    if(a) showView(a.dataset.view);
+  });
+
+  // 主题
+  $("#themeBtn").addEventListener("click", () => {
+    const now = document.documentElement.dataset.theme;
+    applyTheme(now === "night" ? "dawn" : "night");
+  });
+
+  // 首页播放
+  $("#heroPlay").addEventListener("click", () => play(state.currentId || TRACKS[0].id));
+
+  // 推荐卡片（事件委托）
+  $("#pickGrid").addEventListener("click", (e) => {
+    const card = e.target.closest(".pick");
+    if(card) play(Number(card.dataset.id));
+  });
+
+  // 曲库
+  $("#trackList").addEventListener("click", (e) => {
+    const favBtn = e.target.closest("[data-fav]");
+    if(favBtn){
+      toggleFav(Number(favBtn.dataset.fav));
+      return;
+    }
+    const row = e.target.closest(".track");
+    if(row) play(Number(row.dataset.id));
+  });
+
+  $("#genreChips").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-genre]");
+    if(!chip) return;
+    state.genre = chip.dataset.genre;
+    renderGenreChips();
+    renderList();
+  });
+
+  $("#searchInput").addEventListener("input", (e) => {
+    state.keyword = e.target.value;
+    renderList();
+  });
+
+  $("#favOnly").addEventListener("click", (e) => {
+    state.favOnly = !state.favOnly;
+    e.currentTarget.classList.toggle("is-on", state.favOnly);
+    renderList();
+  });
+
+  // 播放条
+  $("#playBtn").addEventListener("click", toggle);
+  $("#prevBtn").addEventListener("click", () => next(-1));
+  $("#nextBtn").addEventListener("click", () => next(1));
+  $("#favBtn").addEventListener("click", () => toggleFav(state.currentId));
+
+  $("#seek").addEventListener("click", (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const t = trackById(state.currentId);
+    if(!t) return;
+    state.elapsed = ratio * t.dur;
+    paintPlayer();
+  });
+
+  $("#volume").addEventListener("input", (e) => {
+    state.volume = Number(e.target.value) / 100;
+    if(master) master.gain.value = state.volume * 0.22;
+  });
+
+  // 展开面板
+  $("#expandBtn").addEventListener("click", () => $("#nowPanel").classList.add("is-open"));
+  $("#npClose").addEventListener("click", () => $("#nowPanel").classList.remove("is-open"));
+
+  // 键盘快捷键
+  document.addEventListener("keydown", (e) => {
+    if(e.code === "Space" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+      e.preventDefault();
+      toggle();
+    }
+  });
+}
+
+/* =========================================================
+   12. 初始化
+   ========================================================= */
+function init(){
+  const query = new URLSearchParams(location.search);
+  applyTheme(query.get("theme") || localStorage.getItem("soundisle_theme") || "night");
+  state.currentId = TRACKS[0].id;
+  renderPicks();
+  renderGenreChips();
+  renderList();
+  renderCharts();
+  renderLyric();
+  paintPlayer();
+  bindEvents();
+  syncHash();
+  drawViz();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
