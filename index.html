@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>声屿 Sound Isle · 音乐网站</title>
-<meta name="description" content="声屿 Sound Isle：代码由 AI 生成的前端音乐网站，只用 HTML / CSS / 原生 JavaScript，用 Web Audio API 实时合成声音。">
+<meta name="description" content="声屿 Sound Isle：代码由 AI 生成的前端音乐网站，只用 HTML / CSS / 原生 JavaScript，曲目取真实作品的主旋律，由 Web Audio API 实时合成。">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
@@ -431,11 +431,11 @@ ul,ol{list-style:none;}
     <div class="wrap">
       <div class="hero">
         <div class="hero-text">
-          <span class="hero-tag">AI 生成代码 · 无框架 · 零音频文件</span>
+          <span class="hero-tag">AI 生成代码 · 无框架 · 真实曲目主旋律</span>
           <h1>在一座<em>会发声</em>的岛上<br>听见自己</h1>
           <p class="lead">
             声屿是一个只用 HTML、CSS 和原生 JavaScript 实现的前端音乐网站，代码由 AI 工具按需求生成。
-            页面里的每一段旋律都由浏览器实时合成，不依赖任何音频文件与第三方库。
+            页面里的十二首曲目都取真实作品的主旋律，由浏览器逐音合成，不放任何音频文件，也不依赖第三方库。
           </p>
           <div class="hero-actions">
             <button class="btn btn-primary" id="heroPlay" type="button">开始聆听</button>
@@ -535,6 +535,7 @@ ul,ol{list-style:none;}
             <dt>技术栈</dt><dd>HTML5 / CSS3 / 原生 JavaScript</dd>
             <dt>代码来源</dt><dd>AI 工具按本人需求生成</dd>
             <dt>音频方案</dt><dd>Web Audio API 实时合成</dd>
+            <dt>曲目来源</dt><dd>真实作品主旋律，仅课程演示</dd>
             <dt>部署方式</dt><dd>GitHub Pages 静态托管</dd>
             <dt>代码规模</dt><dd>单文件，约 1150 行</dd>
           </dl>
@@ -553,10 +554,10 @@ ul,ol{list-style:none;}
           <li><b>03</b><span><strong>CSS 变量换肤</strong>：全部颜色收敛到自定义属性，切换 data-theme 即可整站换色。</span></li>
           <li><b>04</b><span><strong>Hash 路由</strong>：监听 hashchange 事件切换视图，不刷新页面即可跳转。</span></li>
           <li><b>05</b><span><strong>数据驱动渲染</strong>：曲目存放在对象数组中，用模板字符串与 map 渲染列表。</span></li>
-          <li><b>06</b><span><strong>Web Audio 合成</strong>：振荡器与增益包络拼出旋律，AnalyserNode 取频谱驱动 Canvas 可视化。</span></li>
+          <li><b>06</b><span><strong>Web Audio 合成</strong>：把音名与时值写成序列，振荡器与增益包络逐音拼出主旋律，AnalyserNode 取频谱驱动 Canvas 可视化。</span></li>
           <li><b>07</b><span><strong>本地持久化</strong>：localStorage 保存收藏与主题偏好，刷新后仍然保留。</span></li>
         </ul>
-        <p style="margin-top:22px;font-size:14px;color:var(--muted)">说明：以上实现全部由 AI 工具按需求生成，本人的工作是确定范围、提出要求、审阅并测试结果、定位问题后逐条修正。</p>
+        <p style="margin-top:22px;font-size:14px;color:var(--muted)">说明：以上实现全部由 AI 工具按需求生成，本人的工作是确定范围、提出要求、审阅并测试结果、定位问题后逐条修正。曲目取真实作品的主旋律，由振荡器演奏，不含任何录音，仅用于课程演示。</p>
       </div>
       <div class="site-foot">
         <span>声屿 Sound Isle · 关于</span>
@@ -615,46 +616,78 @@ ul,ol{list-style:none;}
    0. 曲目数据（对象数组 + 合成参数）
    ========================================================= */
 const TRACKS = [
-  { id:1,  title:"夜航西飞",   artist:"林知屿", genre:"流行", bpm:92,  dur:214, plays:128400,
-    c1:"#7c5cd6", c2:"#2b1b46", root:220.0, wave:"triangle",
-    lyrics:["舷窗外的云在退潮","我把耳机调到最亮的频道","这座城市正在熄灯","而我刚好起飞"] },
-  { id:2,  title:"雾中广播",   artist:"陈九",   genre:"电子", bpm:120, dur:246, plays:203900,
-    c1:"#4a7fd4", c2:"#141b39", root:174.6, wave:"sawtooth",
-    lyrics:["频率在雾里拧成一股线","谁在远处重复同一句话","请调到 88.7","这里还有人在唱歌"] },
-  { id:3,  title:"锈色列车",   artist:"铁皮巷", genre:"摇滚", bpm:138, dur:198, plays:96500,
-    c1:"#c2683f", c2:"#3a1610", root:146.8, wave:"square",
-    lyrics:["铁轨把黄昏切成两半","一半给我 一半给风","别问终点在哪","先让轮子响起来"] },
-  { id:4,  title:"潮汐书",     artist:"沈岸",   genre:"民谣", bpm:76,  dur:262, plays:154200,
-    c1:"#4f9c86", c2:"#12302a", root:196.0, wave:"sine",
-    lyrics:["我把信写在海的边上","等潮水替我寄出","如果它退得够远","你会看见那些字"] },
-  { id:5,  title:"玻璃走廊",   artist:"白鹭",   genre:"流行", bpm:104, dur:232, plays:112800,
-    c1:"#9a6bd1", c2:"#241535", root:233.1, wave:"triangle",
-    lyrics:["走廊尽头有一扇窗","光从那里慢慢流进来","我们隔着玻璃说话","但都听得很清楚"] },
-  { id:6,  title:"脉冲",       artist:"零号信号",genre:"电子", bpm:128, dur:236, plays:187600,
-    c1:"#3f8ec4", c2:"#0e2233", root:164.8, wave:"sawtooth",
-    lyrics:["一秒一拍 心跳校准","所有的延迟都归零","把噪声压到最低","剩下的就是答案"] },
-  { id:7,  title:"无人岛日记", artist:"林知屿", genre:"民谣", bpm:82,  dur:248, plays:87400,
-    c1:"#6f8f5c", c2:"#1b2a17", root:174.6, wave:"sine",
-    lyrics:["第一天 我学会了听风","第七天 我给它取了名字","岛很小 但足够放下一个人","和一杯凉掉的茶"] },
-  { id:8,  title:"过曝",       artist:"铁皮巷", genre:"摇滚", bpm:146, dur:206, plays:73200,
-    c1:"#b8455c", c2:"#33101a", root:155.6, wave:"square",
-    lyrics:["灯太亮 就看不清脸","声音太大 就听不见词","我们都在过曝的那一帧里","笑得很好看"] },
-  { id:9,  title:"晚八点的雨", artist:"陈九",   genre:"流行", bpm:88,  dur:254, plays:141300,
-    c1:"#6a5ac4", c2:"#1d1738", root:207.7, wave:"triangle",
-    lyrics:["雨落在八点零七分","公交站牌下有三个人","谁都没有说话","但谁都在等同一班车"] },
-  { id:10, title:"低空飞行",   artist:"白鹭",   genre:"电子", bpm:112, dur:228, plays:99800,
-    c1:"#5f7fd0", c2:"#131a2e", root:185.0, wave:"sawtooth",
-    lyrics:["贴着屋顶飞过整座城","看见每一扇窗里的灯","我不打算降落","除非你开窗"] },
-  { id:11, title:"旧磁带",     artist:"沈岸",   genre:"民谣", bpm:70,  dur:276, plays:64000,
-    c1:"#a3763f", c2:"#2b1d0f", root:164.8, wave:"sine",
-    lyrics:["磁带转到 B 面的时候","刚好是我们分开的那年","沙沙声盖住了一句歌词","我听了十年才听清"] },
-  { id:12, title:"回声塔",     artist:"零号信号",genre:"摇滚", bpm:132, dur:222, plays:119500,
-    c1:"#8a4f8f", c2:"#26102a", root:138.6, wave:"square",
-    lyrics:["我对着塔喊了一声","三秒后它回给我两声","后来我才明白","它也在等一个回应"] }
+  { id:1,  title:"小星星",       artist:"法国民谣",     genre:"童谣", bpm:100, dur:96,  plays:128400,
+    c1:"#7c5cd6", c2:"#2b1b46", root:130.81, wave:"triangle",
+    melody:"C5:2 C5:2 G5:2 G5:2 A5:2 A5:2 G5:4 F5:2 F5:2 E5:2 E5:2 D5:2 D5:2 C5:4",
+    lyrics:["原曲：法国民谣《妈妈请听我说》","主旋律由振荡器逐音合成","课程演示，不放任何录音"] },
+  { id:2,  title:"欢乐颂",       artist:"贝多芬",       genre:"古典", bpm:112, dur:168, plays:203900,
+    c1:"#4a7fd4", c2:"#141b39", root:130.81, wave:"sawtooth",
+    melody:"E5:2 E5:2 F5:2 G5:2 G5:2 F5:2 E5:2 D5:2 C5:2 C5:2 D5:2 E5:2 E5:3 D5:1 D5:4",
+    lyrics:["原曲：贝多芬《第九交响曲》第四乐章主题","主旋律由振荡器逐音合成","课程演示，不放任何录音"] },
+  { id:3,  title:"生日快乐",     artist:"Hill 姐妹",    genre:"童谣", bpm:108, dur:62,  plays:96500,
+    c1:"#c2683f", c2:"#3a1610", root:130.81, wave:"square",
+    melody:"G4:3 G4:1 A4:2 G4:2 C5:2 B4:4 G4:3 G4:1 A4:2 G4:2 D5:2 C5:4",
+    lyrics:["原曲：Hill 姐妹《Happy Birthday to You》","主旋律由振荡器逐音合成","课程演示，不放任何录音"] },
+  { id:4,  title:"卡农",         artist:"帕赫贝尔",     genre:"古典", bpm:92,  dur:245, plays:154200,
+    c1:"#4f9c86", c2:"#12302a", root:146.83, wave:"sine",
+    melody:"F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 A4:2",
+    lyrics:["原曲：帕赫贝尔《D 大调卡农》","只取主题旋律的第一句","课程演示，不放任何录音"] },
+  { id:5,  title:"致爱丽丝",     artist:"贝多芬",       genre:"古典", bpm:126, dur:168, plays:112800,
+    c1:"#9a6bd1", c2:"#241535", root:110.00, wave:"triangle",
+    melody:"E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:6",
+    lyrics:["原曲：贝多芬《致爱丽丝》","只取开头的主题动机","课程演示，不放任何录音"] },
+  { id:6,  title:"友谊地久天长", artist:"苏格兰民谣",   genre:"民谣", bpm:84,  dur:152, plays:187600,
+    c1:"#3f8ec4", c2:"#0e2233", root:130.81, wave:"sawtooth",
+    melody:"G4:2 C5:3 C5:1 E5:2 D5:2 C5:2 D5:2 E5:3 C5:1 C5:2 E5:2 G5:4",
+    lyrics:["原曲：苏格兰民谣《友谊地久天长》","主旋律由振荡器逐音合成","课程演示，不放任何录音"] },
+  { id:7,  title:"茉莉花",       artist:"江苏民歌",     genre:"民歌", bpm:84,  dur:186, plays:87400,
+    c1:"#6f8f5c", c2:"#1b2a17", root:130.81, wave:"sine",
+    melody:"E5:2 E5:2 G5:2 A5:2 C6:2 C6:2 A5:2 G5:2 G5:2 A5:2 G5:2 E5:2 D5:2 E5:4",
+    lyrics:["原曲：江苏民歌《茉莉花》","五声音阶，正好用得上音程换算","课程演示，不放任何录音"] },
+  { id:8,  title:"铃儿响叮当",   artist:"皮尔彭特",     genre:"童谣", bpm:140, dur:148, plays:73200,
+    c1:"#b8455c", c2:"#33101a", root:130.81, wave:"square",
+    melody:"E5:2 E5:2 E5:4 E5:2 E5:2 E5:4 E5:2 G5:2 C5:3 D5:1 E5:6",
+    lyrics:["原曲：皮尔彭特《铃儿响叮当》","主旋律由振荡器逐音合成","课程演示，不放任何录音"] },
+  { id:9,  title:"两只老虎",     artist:"法国童谣",     genre:"童谣", bpm:120, dur:74,  plays:141300,
+    c1:"#6a5ac4", c2:"#1d1738", root:130.81, wave:"triangle",
+    melody:"C5:2 D5:2 E5:2 C5:2 C5:2 D5:2 E5:2 C5:2 E5:2 F5:2 G5:4 E5:2 F5:2 G5:4",
+    lyrics:["原曲：法国童谣《雅克兄弟》","音域最窄，用来验音高换算","课程演示，不放任何录音"] },
+  { id:10, title:"送别",         artist:"李叔同 / 奥德威", genre:"民谣", bpm:72, dur:172, plays:99800,
+    c1:"#5f7fd0", c2:"#131a2e", root:130.81, wave:"sawtooth",
+    melody:"G4:2 E4:2 G4:2 C5:4 B4:2 A4:2 G4:6",
+    lyrics:["原曲：奥德威作曲，李叔同填词《送别》","只取「长亭外」一句","课程演示，不放任何录音"] },
+  { id:11, title:"绿袖子",       artist:"英格兰民谣",   genre:"民谣", bpm:88,  dur:198, plays:64000,
+    c1:"#a3763f", c2:"#2b1d0f", root:110.00, wave:"sine",
+    melody:"A4:2 C5:2 D5:2 E5:3 F5:1 E5:2 D5:2 B4:2 G4:2 A4:2 B4:2 C5:3 A4:1 A4:2",
+    lyrics:["原曲：英格兰民谣《绿袖子》","小调，换成小调音阶验证","课程演示，不放任何录音"] },
+  { id:12, title:"平安夜",       artist:"格鲁伯",       genre:"民歌", bpm:76,  dur:178, plays:119500,
+    c1:"#8a4f8f", c2:"#26102a", root:130.81, wave:"square",
+    melody:"G4:1 A4:1 G4:2 E4:2 G4:1 A4:1 G4:2 E4:2 D5:2 D5:2 B4:4 C5:2 C5:2 G4:4",
+    lyrics:["原曲：格鲁伯《平安夜》","三拍子，附点由时值数组表达","课程演示，不放任何录音"] }
 ];
 
-const GENRES = ["全部", "流行", "电子", "摇滚", "民谣"];
+const GENRES = ["全部", "古典", "民谣", "童谣", "民歌"];
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+function noteToMidi(name){
+  const m = /^([A-G])(#?)(-?\d)$/.exec(name);
+  if(!m) return 60;
+  const idx = NOTE_NAMES.indexOf(m[1] + m[2]);
+  return idx + (parseInt(m[3], 10) + 1) * 12;
+}
+function midiToFreq(midi){
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+/* 把 "C5:2 E5:1" 这样的音名与时值展开成按半拍对齐的序列，null 表示延音 */
+function parseMelody(src){
+  return src.trim().split(/\s+/).map(tok => {
+    const parts = tok.split(":");
+    const len = Math.max(1, parseInt(parts[1] || "1", 10));
+    return Array.from({ length: len }, (_, k) => (k === 0 ? noteToMidi(parts[0]) : null));
+  }).flat();
+}
+TRACKS.forEach(t => { t.seq = parseMelody(t.melody); });
+
 
 /* =========================================================
    1. 工具函数
@@ -829,7 +862,6 @@ function paintPlayer(){
    ========================================================= */
 let audioCtx = null, master = null, analyser = null, freqData = null;
 let nextNoteTime = 0, stepIndex = 0, schedulerTimer = null;
-let pattern = [0, 2, 4, 7, 4, 2, 7, 9];
 
 function ensureAudio(){
   if(audioCtx) return audioCtx;
@@ -865,18 +897,19 @@ function scheduleStep(step, when){
   const beat = 60 / t.bpm;
   const half = beat / 2;
 
-  // 旋律：五声音阶琶音
-  const degree = pattern[step % pattern.length];
-  const freq = t.root * Math.pow(2, degree / 12);
-  playNote(freq, when, half * 1.6, t.wave, 0.30);
+  // 旋律：读出本曲的音高序列，null 处留作延音
+  const midi = t.seq[step % t.seq.length];
+  if(midi !== null){
+    playNote(midiToFreq(midi), when, half * 1.7, t.wave, 0.28);
+  }
 
-  // 低音：每两拍一次
+  // 低音：每两拍落一次主音
   if(step % 4 === 0){
-    playNote(t.root / 2, when, beat * 1.8, "sine", 0.42);
+    playNote(t.root, when, beat * 1.8, "sine", 0.30);
   }
   // 高音点缀
-  if(step % 8 === 5){
-    playNote(freq * 2, when, half, "triangle", 0.12);
+  if(step % 8 === 5 && midi !== null){
+    playNote(midiToFreq(midi) * 2, when, half * 0.9, "triangle", 0.10);
   }
 }
 
