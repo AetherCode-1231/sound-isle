@@ -628,13 +628,13 @@ const TRACKS = [
     c1:"#c2683f", c2:"#3a1610", root:130.81, wave:"square",
     melody:"G4:2 A4:2 G4:2 F4:2 E4:2 F4:2 G4:4 D4:2 E4:2 F4:2 E4:2 F4:2 G4:2 G4:4",
     lyrics:["原曲：英国传统童谣《伦敦桥》","流传数百年，早已进入公有领域","主旋律由振荡器逐音合成"] },
-  { id:4,  title:"卡农",         artist:"帕赫贝尔",     genre:"古典", bpm:92,  dur:245, plays:154200,
+  { id:4,  title:"卡农",         artist:"帕赫贝尔",     genre:"古典", bpm:84,  dur:245, plays:154200,
     c1:"#4f9c86", c2:"#12302a", root:146.83, wave:"sine",
-    melody:"F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 A4:2",
-    lyrics:["原曲：帕赫贝尔《D 大调卡农》","只取主题第一句，公有领域","主旋律由振荡器逐音合成"] },
+    melody:"F#5:4 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:4 D5:2 E5:2 F#5:4 E5:2 D5:2 C#5:1 D5:1 E5:1 F#5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 C#5:1 D5:1 C#5:1 B4:1 A4:1 G4:1 F#4:0.5 G4:0.5 A4:0.5 B4:0.5 C#5:0.5 D5:0.5 E5:0.5 F#5:0.5 E5:0.5 D5:0.5 C#5:0.5 B4:0.5 A4:0.5 B4:0.5 C#5:0.5 D5:0.5 F#5:4",
+    lyrics:["原曲：帕赫贝尔《D 大调卡农》","先慢后快的三段主题，公有领域","主旋律由振荡器逐音合成"] },
   { id:5,  title:"致爱丽丝",     artist:"贝多芬",       genre:"古典", bpm:126, dur:168, plays:112800,
     c1:"#9a6bd1", c2:"#241535", root:110.00, wave:"triangle",
-    melody:"E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:6",
+    melody:"E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:1 B4:0.5 D5:0.5 C5:0.5 A4:3 E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:1 B4:0.5 D5:0.5 C5:0.5 A4:3",
     lyrics:["原曲：贝多芬《致爱丽丝》","只取开头动机，公有领域","主旋律由振荡器逐音合成"] },
   { id:6,  title:"友谊地久天长", artist:"苏格兰民谣",   genre:"民谣", bpm:84,  dur:152, plays:187600,
     c1:"#3f8ec4", c2:"#0e2233", root:130.81, wave:"sawtooth",
@@ -682,7 +682,7 @@ function midiToFreq(midi){
 function parseMelody(src){
   return src.trim().split(/\s+/).map(tok => {
     const parts = tok.split(":");
-    return { midi: noteToMidi(parts[0]), beats: Math.max(1, parseInt(parts[1] || "1", 10)) };
+    return { midi: noteToMidi(parts[0]), beats: Math.max(0.25, parseFloat(parts[1] || "1")) };
   });
 }
 TRACKS.forEach(t => { t.events = parseMelody(t.melody); });
