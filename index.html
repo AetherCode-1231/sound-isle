@@ -678,15 +678,14 @@ function noteToMidi(name){
 function midiToFreq(midi){
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
-/* 把 "C5:2 E5:1" 这样的音名与时值展开成按半拍对齐的序列，null 表示延音 */
+/* 把 "C5:2 E5:1" 解析成音符事件：midi 是音高，beats 是它占几个半拍 */
 function parseMelody(src){
   return src.trim().split(/\s+/).map(tok => {
     const parts = tok.split(":");
-    const len = Math.max(1, parseInt(parts[1] || "1", 10));
-    return Array.from({ length: len }, (_, k) => (k === 0 ? noteToMidi(parts[0]) : null));
-  }).flat();
+    return { midi: noteToMidi(parts[0]), beats: Math.max(1, parseInt(parts[1] || "1", 10)) };
+  });
 }
-TRACKS.forEach(t => { t.seq = parseMelody(t.melody); });
+TRACKS.forEach(t => { t.events = parseMelody(t.melody); });
 
 
 /* =========================================================
@@ -861,7 +860,7 @@ function paintPlayer(){
    6. Web Audio 合成
    ========================================================= */
 let audioCtx = null, master = null, analyser = null, freqData = null;
-let nextNoteTime = 0, stepIndex = 0, schedulerTimer = null;
+let nextNoteTime = 0, eventIndex = 0, barClock = 0, schedulerTimer = null;
 
 function ensureAudio(){
   if(audioCtx) return audioCtx;
@@ -891,36 +890,30 @@ function playNote(freq, startAt, len, wave, gainValue){
   osc.stop(startAt + len + 0.02);
 }
 
-function scheduleStep(step, when){
+/* 一个音符 = 一次发声，时值决定它响多久、下一个音符什么时候来 */
+function scheduleNote(ev, when, half){
   const t = trackById(state.currentId);
-  if(!t) return;
-  const beat = 60 / t.bpm;
-  const half = beat / 2;
+  const gate = ev.beats * half;             // 这个音应占的实际时长
+  playNote(midiToFreq(ev.midi), when, Math.max(half * 0.85, gate * 0.94), t.wave, 0.28);
 
-  // 旋律：读出本曲的音高序列，null 处留作延音
-  const midi = t.seq[step % t.seq.length];
-  if(midi !== null){
-    playNote(midiToFreq(midi), when, half * 1.7, t.wave, 0.28);
+  // 低音：每满两拍（4 个半拍）落一次主音，撑住节拍
+  if(barClock % 4 === 0){
+    playNote(t.root, when, half * 4.6, "sine", 0.26);
   }
-
-  // 低音：每两拍落一次主音
-  if(step % 4 === 0){
-    playNote(t.root, when, beat * 1.8, "sine", 0.30);
-  }
-  // 高音点缀
-  if(step % 8 === 5 && midi !== null){
-    playNote(midiToFreq(midi) * 2, when, half * 0.9, "triangle", 0.10);
-  }
+  barClock += ev.beats;
 }
 
 function scheduler(){
   if(!audioCtx || !state.playing) return;
   const t = trackById(state.currentId);
+  if(!t || !t.events || !t.events.length) return;
   const half = 60 / t.bpm / 2;
-  while(nextNoteTime < audioCtx.currentTime + 0.25){
-    scheduleStep(stepIndex, nextNoteTime);
-    nextNoteTime += half;
-    stepIndex++;
+  while(nextNoteTime < audioCtx.currentTime + 0.30){
+    const ev = t.events[eventIndex % t.events.length];
+    scheduleNote(ev, nextNoteTime, half);
+    nextNoteTime += ev.beats * half;        // 推进的量来自这个音自己的时值
+    eventIndex++;
+    if(eventIndex % t.events.length === 0) barClock = 0;
   }
 }
 
@@ -945,7 +938,8 @@ function play(id){
   if(id && id !== state.currentId){
     state.currentId = id;
     state.elapsed = 0;
-    stepIndex = 0;
+    eventIndex = 0;
+    barClock = 0;
     renderLyric();
   }
   if(!trackById(state.currentId)) state.currentId = TRACKS[0].id;
